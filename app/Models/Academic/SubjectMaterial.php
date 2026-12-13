@@ -77,6 +77,11 @@ class SubjectMaterial extends Model
             return false;
         }
 
+        // Paid once for the whole class *with* study materials?
+        if (ClassBundlePayment::covers($studentId, $this->class_id, $this->language, true)) {
+            return true;
+        }
+
         if ($this->relationLoaded('materialPayments')) {
             return $this->materialPayments->contains('student_id', $studentId);
         }

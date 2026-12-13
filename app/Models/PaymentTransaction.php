@@ -20,10 +20,12 @@ class PaymentTransaction extends Model
         'redirect_url',
         'webhook_payload',
         'provider_transaction_id',
+        'meta',
     ];
 
     protected $casts = [
         'webhook_payload' => 'array',
+        'meta' => 'array',
     ];
 
     public function student(): BelongsTo

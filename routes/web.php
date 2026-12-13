@@ -216,6 +216,7 @@ Route::middleware(['AdminAuth'])->prefix('teacher')->name('teacher.')->group(fun
             Route::post('/classes', 'storeClass')->name('classes.store');
             Route::put('/classes/{class}', 'updateClass')->name('classes.update');
             Route::delete('/classes/{class}', 'destroyClass')->name('classes.destroy');
+            Route::get('/classes/{class}/bundle-suggestion', 'bundleSuggestion')->name('classes.bundle-suggestion');
 
             Route::get('/subjects', 'getSubjects')->name('subjects');
             Route::post('/subjects', 'storeSubject')->name('subjects.store');
@@ -297,6 +298,7 @@ Route::middleware(['AdminAuth'])->prefix('student')->name('student.')->group(fun
         Route::post('/pay-class', 'initiateClassPayment')->name('pay-class');
         Route::post('/pay-lesson', 'initiateLessonPayment')->name('pay-lesson');
         Route::post('/pay-material', 'initiateMaterialPayment')->name('pay-material');
+        Route::post('/pay-bundle', 'initiateBundlePayment')->name('pay-bundle');
         Route::get('/payment/status', 'checkStatus')->name('payment.status');
     });
 

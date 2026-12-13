@@ -43,7 +43,7 @@ class TeacherMaterialController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'amount' => 'nullable|numeric|min:0',
-            'file' => 'nullable|file|mimes:pdf|max:51200', // 50MB max, PDF only
+            'file' => 'nullable|file|mimes:pdf|max:' . config('uploads.max_kb'), // PDF only, size from config/uploads.php
         ]);
 
         if ($validator->fails()) {

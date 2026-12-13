@@ -10,6 +10,7 @@ use App\Models\Academic\ClassStudent;
 use App\Models\Academic\Lesson;
 use App\Models\Academic\StudentProgress;
 use App\Models\Academic\Topic;
+use App\Services\ClassBundleService;
 use App\Support\ContentLanguage;
 use Illuminate\Http\Request;
 
@@ -175,6 +176,8 @@ class StudentLessonController extends Controller
                     'class_pending' => !$classPaid,
                     'enrollment' => $enrollment,
                     'available_languages' => $availableLanguages,
+                    // "Pay once for the whole class" offer (prices + what the student already owns).
+                    'bundle' => app(ClassBundleService::class)->quote($class, ClassBundleService::bundleLanguage(), (int) $studentId),
                     'subjects' => [],
                 ];
             }

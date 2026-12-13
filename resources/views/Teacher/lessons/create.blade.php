@@ -551,7 +551,7 @@
                         <i class="fas fa-cloud-upload-alt fa-3x" style="color: var(--c-accent); margin-bottom: 12px;"></i>
                         <p style="color: var(--c-ink); font-weight: 500; margin-bottom: 4px;">Click to browse or drag & drop
                             your file</p>
-                        <span style="font-size: 0.72rem; color: var(--c-muted);">Supported: MP4, MP3, PDF (Max 50MB)</span>
+                        <span style="font-size: 0.72rem; color: var(--c-muted);">Supported: MP4, MP3, PDF (Max {{ config('uploads.max_mb') }}MB)</span>
                         <input type="file" id="lessonFile" name="lesson_file" style="display: none;" accept=".mp4,.mp3,.pdf"
                             required>
                     </div>
@@ -812,8 +812,8 @@
         document.getElementById('lessonFile').addEventListener('change', function () {
             if (this.files && this.files[0]) {
                 selectedFile = this.files[0];
-                if (selectedFile.size > 50 * 1024 * 1024) {
-                    Swal.fire('Error', 'File size exceeds 50MB limit', 'error');
+                if (selectedFile.size > {{ config('uploads.max_mb') }} * 1024 * 1024) {
+                    Swal.fire('Error', 'File size exceeds {{ config('uploads.max_mb') }}MB limit', 'error');
                     this.value = '';
                     selectedFile = null;
                     document.getElementById('fileInfo').style.display = 'none';

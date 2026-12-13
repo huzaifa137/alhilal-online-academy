@@ -117,7 +117,7 @@
                     <label>PDF File <span>*</span></label>
                     <div class="m-drop" onclick="document.getElementById('fileInput').click()">
                         <i class="fas fa-cloud-upload-alt"></i>
-                        <div>Click to choose a PDF (max 50MB)</div>
+                        <div>Click to choose a PDF (max {{ config('uploads.max_mb') }}MB)</div>
                         <div class="fname" id="fileName"></div>
                     </div>
                     <input type="file" id="fileInput" accept="application/pdf" style="display:none" required>
@@ -181,7 +181,14 @@
         });
 
         $('#fileInput').on('change', function () {
-            $('#fileName').text(this.files[0] ? this.files[0].name : '');
+            const file = this.files[0];
+            if (file && file.size > {{ config('uploads.max_mb') }} * 1024 * 1024) {
+                Swal.fire('Error', 'File size exceeds {{ config('uploads.max_mb') }}MB limit', 'error');
+                this.value = '';
+                $('#fileName').text('');
+                return;
+            }
+            $('#fileName').text(file ? file.name : '');
         });
 
         $('#materialForm').on('submit', function (e) {

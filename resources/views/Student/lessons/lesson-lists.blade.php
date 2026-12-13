@@ -323,6 +323,91 @@
             transform: translateY(-1px)
         }
 
+        /* Whole-class bundle offer */
+        .sl-bundle {
+            margin: 10px 12px;
+            padding: 16px;
+            background: var(--c-surface);
+            border: 1.5px solid var(--c-accent);
+            border-radius: var(--radius-lg)
+        }
+
+        .sl-bundle-title {
+            font-size: .85rem;
+            font-weight: 700;
+            color: var(--c-ink)
+        }
+
+        .sl-bundle-title i {
+            color: var(--c-accent);
+            margin-right: 4px
+        }
+
+        .sl-bundle-sub {
+            font-size: .72rem;
+            color: var(--c-muted);
+            margin: 3px 0 12px
+        }
+
+        .sl-bundle-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 10px
+        }
+
+        .sl-bundle-opt {
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius-lg);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px
+        }
+
+        .sl-bundle-opt-featured {
+            border-color: var(--c-accent);
+            background: rgba(107, 70, 193, .05)
+        }
+
+        .sl-bundle-opt-name {
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--c-ink)
+        }
+
+        .sl-bundle-opt-price {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--c-accent)
+        }
+
+        .sl-bundle-opt-note {
+            font-size: .68rem;
+            color: var(--c-muted)
+        }
+
+        .sl-bundle-opt-save {
+            font-size: .68rem;
+            font-weight: 600;
+            color: #15803d
+        }
+
+        .sl-bundle-opt .sl-gate-btn {
+            margin-top: 8px;
+            background: var(--c-accent)
+        }
+
+        .sl-bundle-done {
+            margin: 10px 12px;
+            padding: 10px 14px;
+            background: #f0fdf4;
+            border: 1.5px solid #16a34a;
+            border-radius: var(--radius-lg);
+            font-size: .78rem;
+            font-weight: 600;
+            color: #15803d
+        }
+
         .sl-subject-section {
             border: 1px solid var(--c-border);
             background: var(--c-surface);
@@ -1687,6 +1772,67 @@
                                         </div>
                                     @endif
 
+                                    {{-- Pay once for the whole class --}}
+                                    @php $bundle = $classData['bundle'] ?? null; @endphp
+                                    @if($bundle && $bundle['available'])
+                                        <div class="sl-bundle">
+                                            <div class="sl-bundle-title"><i class="fas fa-unlock-alt"></i> Unlock the whole class in one payment</div>
+                                            <div class="sl-bundle-sub">Pay once and every lesson in this class opens, including lessons added later.</div>
+                                            <div class="sl-bundle-options">
+                                                @if($bundle['lessons_offer'] > 0)
+                                                    @php $saving = $bundle['lessons_total'] - $bundle['lessons_offer']; @endphp
+                                                    <div class="sl-bundle-opt">
+                                                        <div class="sl-bundle-opt-name">All lessons</div>
+                                                        <div class="sl-bundle-opt-price">UGX {{ number_format($bundle['lessons_offer']) }}</div>
+                                                        <div class="sl-bundle-opt-note">{{ $bundle['lesson_count'] }} paid {{ Str::plural('lesson', $bundle['lesson_count']) }} in this class</div>
+                                                        @if($saving > 0)
+                                                            <div class="sl-bundle-opt-save">You save UGX {{ number_format($saving) }}</div>
+                                                        @endif
+                                                        <button class="sl-gate-btn"
+                                                            data-class-id="{{ $classData['class_id'] }}"
+                                                            data-class-name="{{ $className }}"
+                                                            data-with-materials="0"
+                                                            data-amount="{{ $bundle['lessons_offer'] }}"
+                                                            data-label="All lessons"
+                                                            onclick="showBundlePaymentModal(this)">
+                                                            <i class="fas fa-unlock"></i> Unlock all lessons
+                                                        </button>
+                                                    </div>
+                                                @endif
+                                                @if($bundle['with_materials_offer'] > 0)
+                                                    @php
+                                                        $upgrade = $bundle['owns_lessons'];
+                                                        $saving = $upgrade ? 0 : ($bundle['lessons_total'] + $bundle['materials_total']) - $bundle['with_materials_offer'];
+                                                    @endphp
+                                                    <div class="sl-bundle-opt sl-bundle-opt-featured">
+                                                        <div class="sl-bundle-opt-name">{{ $upgrade ? 'Add the study materials' : 'Lessons + study materials' }}</div>
+                                                        <div class="sl-bundle-opt-price">UGX {{ number_format($bundle['with_materials_offer']) }}</div>
+                                                        <div class="sl-bundle-opt-note">
+                                                            {{ $upgrade ? '' : $bundle['lesson_count'] . ' ' . Str::plural('lesson', $bundle['lesson_count']) . ' + ' }}{{ $bundle['material_count'] }} paid {{ Str::plural('PDF', $bundle['material_count']) }}
+                                                        </div>
+                                                        @if($saving > 0)
+                                                            <div class="sl-bundle-opt-save">You save UGX {{ number_format($saving) }}</div>
+                                                        @endif
+                                                        <button class="sl-gate-btn"
+                                                            data-class-id="{{ $classData['class_id'] }}"
+                                                            data-class-name="{{ $className }}"
+                                                            data-with-materials="1"
+                                                            data-amount="{{ $bundle['with_materials_offer'] }}"
+                                                            data-label="{{ $upgrade ? 'Study materials add-on' : 'Lessons + study materials' }}"
+                                                            onclick="showBundlePaymentModal(this)">
+                                                            <i class="fas fa-unlock"></i> {{ $upgrade ? 'Add study materials' : 'Unlock everything' }}
+                                                        </button>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @elseif($bundle && $bundle['owns_lessons'])
+                                        <div class="sl-bundle-done">
+                                            <i class="fas fa-check-circle"></i> You paid for the whole class.
+                                            {{ $bundle['owns_materials'] ? 'Lessons and study materials are unlocked.' : 'All lessons are unlocked.' }}
+                                        </div>
+                                    @endif
+
                                     @foreach($classData['subjects'] as $subjectName => $subjectData)
                                         <div class="sl-subject-section">
                                             <div class="sl-subject-header" onclick="toggleSubject(this)">
@@ -2146,6 +2292,61 @@
         </div>
     </div>
 
+    {{-- Whole-class (bundle) Payment Modal --}}
+    <div id="bundlePayModal" class="sl-modal">
+        <div class="sl-modal-overlay" onclick="closeBundlePayModal()"></div>
+        <div class="sl-modal-content">
+            <div class="sl-modal-head">
+                <h3><i class="fas fa-unlock-alt"></i> Pay for the Whole Class</h3>
+                <button class="sl-modal-close" onclick="closeBundlePayModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="sl-modal-body">
+                <div style="text-align:center;margin-bottom:20px">
+                    <div style="font-size:1rem;font-weight:600;color:var(--c-ink)" id="bundlePayTitle"></div>
+                    <div style="font-size:.78rem;color:var(--c-muted);margin-top:2px" id="bundlePayLabel"></div>
+                    <div class="sl-amount-display">
+                        <span class="sl-amount-label">Total:</span>
+                        <span class="sl-amount-value" id="bundlePayAmountDisplay"></span>
+                    </div>
+                </div>
+                <h5 style="font-size:.8rem;margin-bottom:12px;color:var(--c-ink)">Payment Method</h5>
+                <div class="sl-methods-grid">
+                    <div class="sl-method" onclick="selectMethod('bundle','mtn')" id="bundleMtn">
+                        <div class="sl-method-icon"><i class="fas fa-mobile-alt"></i></div>
+                        <span style="font-size:.73rem">MTN MoMo</span>
+                        <div class="sl-method-tick"><i class="fas fa-check-circle"></i></div>
+                    </div>
+                    <div class="sl-method" onclick="selectMethod('bundle','airtel')" id="bundleAirtel">
+                        <div class="sl-method-icon"><i class="fas fa-mobile-alt"></i></div>
+                        <span style="font-size:.73rem">Airtel Money</span>
+                        <div class="sl-method-tick"><i class="fas fa-check-circle"></i></div>
+                    </div>
+                    <div class="sl-method" onclick="selectMethod('bundle','card')" id="bundleCard">
+                        <div class="sl-method-icon"><i class="fas fa-credit-card"></i></div>
+                        <span style="font-size:.73rem">Bank Card</span>
+                        <div class="sl-method-tick"><i class="fas fa-check-circle"></i></div>
+                    </div>
+                </div>
+
+                <div id="bundlePhoneField" style="display:none;margin-bottom:14px">
+                    <label style="font-size:.75rem;font-weight:600;margin-bottom:6px;display:block">
+                        <i class="fas fa-phone"></i> Phone Number (e.g. +256712345678)
+                    </label>
+                    <p><span style="color:red">Please note the phonenumber to start with +256 ... (country code)</span></p>
+                    <input type="tel" id="bundlePayPhone" class="sl-input" placeholder="+256XXXXXXXXX">
+                    <small style="font-size:.65rem;color:var(--c-muted);margin-top:4px;display:block">
+                        You will receive a USSD prompt on this number to approve payment.
+                    </small>
+                </div>
+            </div>
+            <div class="sl-modal-footer">
+                <button class="btn-cancel" onclick="closeBundlePayModal()"><i class="fas fa-times"></i> Cancel</button>
+                <button class="btn-confirm" onclick="confirmBundlePayment()"><i class="fas fa-check"></i> Confirm
+                    Payment</button>
+            </div>
+        </div>
+    </div>
+
     {{-- Quiz Modal --}}
     <div class="quiz-modal-overlay" id="quizModal">
         <div class="quiz-modal-box">
@@ -2193,6 +2394,8 @@
         let currentMaterialId = null;
         let currentMaterialMethod = null;
         let currentMaterialRequired = null;
+        let currentBundle = null;
+        let currentBundleMethod = null;
         let currentExamId = null;
         let quizQuestions = [];
         let quizTimer = null;
@@ -2245,21 +2448,16 @@
 
         // ── Method Selection ──────────────────────────────
         function selectMethod(type, method) {
-            const prefix = type === 'class' ? 'class' : (type === 'material' ? 'material' : 'lesson');
-            ['Mtn', 'Airtel', 'Card'].forEach(m => document.getElementById(prefix + m).classList.remove('selected'));
-            document.getElementById(prefix + method.charAt(0).toUpperCase() + method.slice(1)).classList.add('selected');
+            // type is 'class' | 'lesson' | 'material' | 'bundle'; it is also the id prefix of that modal's buttons
+            ['Mtn', 'Airtel', 'Card'].forEach(m => document.getElementById(type + m).classList.remove('selected'));
+            document.getElementById(type + method.charAt(0).toUpperCase() + method.slice(1)).classList.add('selected');
 
             // Show/hide phone field
-            const phoneFieldId = type === 'class' ? 'classPhoneField' : (type === 'material' ? 'materialPhoneField' : 'lessonPhoneField');
-            const phoneField = document.getElementById(phoneFieldId);
-            if (method === 'card') {
-                phoneField.style.display = 'none';
-            } else {
-                phoneField.style.display = 'block';
-            }
+            document.getElementById(type + 'PhoneField').style.display = method === 'card' ? 'none' : 'block';
 
             if (type === 'class') currentClassMethod = method;
             else if (type === 'material') currentMaterialMethod = method;
+            else if (type === 'bundle') currentBundleMethod = method;
             else currentLessonMethod = method;
         }
 
@@ -2540,6 +2738,121 @@
                         icon: 'success',
                         title: 'Lesson Unlocked! 🎉',
                         text: 'You can now access this lesson.',
+                        confirmButtonColor: '#6B46C1'
+                    }).then(() => location.reload());
+                });
+
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Something went wrong. Please try again.', confirmButtonColor: '#DC2626' });
+            }
+        }
+
+        // ── Whole-class (bundle) Payment ───────────────────
+        // The price shown here is only for display: the server works out the real
+        // price again from the lesson / PDF prices, so it cannot be changed here.
+        function showBundlePaymentModal(btn) {
+            currentBundle = {
+                classId: parseInt(btn.dataset.classId, 10),
+                withMaterials: btn.dataset.withMaterials === '1',
+                amount: parseInt(btn.dataset.amount, 10) || 0,
+            };
+            currentBundleMethod = null;
+            document.getElementById('bundlePayTitle').textContent = btn.dataset.className;
+            document.getElementById('bundlePayLabel').textContent = btn.dataset.label;
+            document.getElementById('bundlePayAmountDisplay').textContent = 'UGX ' + currentBundle.amount.toLocaleString();
+            ['bundleMtn', 'bundleAirtel', 'bundleCard'].forEach(id => document.getElementById(id).classList.remove('selected'));
+            document.getElementById('bundlePhoneField').style.display = 'none';
+            document.getElementById('bundlePayPhone').value = '';
+            document.getElementById('bundlePayModal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeBundlePayModal() {
+            document.getElementById('bundlePayModal').style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        async function confirmBundlePayment() {
+            if (!currentBundle) return;
+
+            if (!currentBundleMethod) {
+                Swal.fire({ icon: 'warning', title: 'Select Payment Method', confirmButtonColor: '#6B46C1' });
+                return;
+            }
+
+            const phone = document.getElementById('bundlePayPhone').value.trim();
+            if (currentBundleMethod !== 'card' && !phone) {
+                Swal.fire({ icon: 'warning', title: 'Phone Number Required', text: 'Please enter your mobile money phone number.', confirmButtonColor: '#6B46C1' });
+                return;
+            }
+
+            const methodLabel = currentBundleMethod === 'card' ? 'Bank Card' :
+                currentBundleMethod === 'mtn' ? 'MTN MoMo' : 'Airtel Money';
+
+            const r = await Swal.fire({
+                title: 'Confirm Payment',
+                html: `Pay <strong>UGX ${currentBundle.amount.toLocaleString()}</strong> via <strong>${methodLabel}</strong>${phone ? '<br>to: <strong>' + phone + '</strong>' : ''}?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#6B46C1',
+                confirmButtonText: 'Yes, Pay Now'
+            });
+            if (!r.isConfirmed) return;
+
+            Swal.fire({ title: 'Initiating Payment…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                const payload = {
+                    class_id: currentBundle.classId,
+                    with_materials: currentBundle.withMaterials ? 1 : 0,
+                    payment_method: currentBundleMethod,
+                };
+                if (currentBundleMethod !== 'card') payload.phone_number = phone;
+
+                const res = await fetch('{{ route("student.pay-bundle") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (!data.success) {
+                    Swal.fire({ icon: 'error', title: 'Payment Failed', text: data.message || 'Please check your details and try again.', confirmButtonColor: '#DC2626' });
+                    return;
+                }
+
+                if (data.type === 'card_redirect' && data.redirect_url) {
+                    closeBundlePayModal();
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Redirecting to Card Gateway',
+                        text: 'You will be redirected to complete your card payment.',
+                        confirmButtonColor: '#6B46C1',
+                        confirmButtonText: 'Open Payment Page'
+                    }).then(() => {
+                        window.open(data.redirect_url, '_blank');
+                    });
+                    return;
+                }
+
+                closeBundlePayModal();
+                Swal.fire({
+                    title: '📱 Check Your Phone!',
+                    html: `<p>A payment prompt has been sent to <strong>${phone}</strong>.</p>
+                           <p style="margin-top:10px;color:#FFF;font-size:.85rem">Approve it on your phone to complete payment.</p>
+                           <p style="margin-top:8px;color:#FFF;font-size:.8rem">Waiting for confirmation…</p>`,
+                    icon: 'info',
+                    allowOutsideClick: false,
+                    showCancelButton: true,
+                    cancelButtonText: 'I\'ll check later',
+                    showConfirmButton: false,
+                });
+
+                startPolling(data.reference, () => {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Class Unlocked! 🎉',
+                        text: 'Everything you paid for is now open.',
                         confirmButtonColor: '#6B46C1'
                     }).then(() => location.reload());
                 });

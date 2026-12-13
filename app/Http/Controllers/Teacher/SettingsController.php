@@ -11,10 +11,13 @@ use App\Models\Academic\Level;
 use App\Models\Academic\ClassModel;
 use App\Models\Academic\Subject;
 use App\Models\Academic\AcademicYear;
+use App\Services\ClassBundleService;
 use App\Services\ClassSubjectService;
+use App\Support\ContentLanguage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
 {
@@ -160,7 +163,11 @@ class SettingsController extends Controller
             'capacity' => 'nullable|integer',
             'room_number' => 'nullable|string|max:50',
             'description' => 'nullable|string',
-            'status' => 'required|in:active,inactive'
+            'status' => 'required|in:active,inactive',
+            // "Pay once for the whole class" prices in UGX. Empty = use the suggested sum.
+            'bundle_price' => 'nullable|integer|min:500',
+            // When both are set, "with materials" cannot be cheaper than "lessons only".
+            'bundle_price_with_materials' => ['nullable', 'integer', 'min:500', Rule::when($request->filled('bundle_price'), 'gte:bundle_price')],
         ]);
 
         if ($validator->fails()) {
@@ -195,12 +202,42 @@ class SettingsController extends Controller
             'capacity' => 'nullable|integer',
             'room_number' => 'nullable|string|max:50',
             'description' => 'nullable|string',
-            'status' => 'required|in:active,inactive'
+            'status' => 'required|in:active,inactive',
+            // "Pay once for the whole class" prices in UGX. Empty = use the suggested sum.
+            'bundle_price' => 'nullable|integer|min:500',
+            // When both are set, "with materials" cannot be cheaper than "lessons only".
+            'bundle_price_with_materials' => ['nullable', 'integer', 'min:500', Rule::when($request->filled('bundle_price'), 'gte:bundle_price')],
         ]);
 
         $class->update($request->all());
         $class->load(['level', 'level.section']);
         return response()->json(['success' => true, 'class' => $class, 'message' => 'Class updated successfully']);
+    }
+
+    /**
+     * What the "whole class" price would be if it were simply the sum of the
+     * class's priced lessons (and PDFs), one entry per teaching language that
+     * has something priced. Shown as a hint next to the price fields.
+     */
+    public function bundleSuggestion(ClassModel $class, ClassBundleService $bundles)
+    {
+        $rows = [];
+
+        foreach (ContentLanguage::codes() as $code) {
+            $s = $bundles->suggest($class, $code);
+
+            if ($s['lesson_count'] === 0 && $s['material_count'] === 0) {
+                continue;
+            }
+
+            $rows[] = $s + [
+                'language' => $code,
+                'language_name' => ContentLanguage::native($code),
+                'with_materials_total' => $s['lessons_total'] + $s['materials_total'],
+            ];
+        }
+
+        return response()->json($rows);
     }
 
     public function destroyClass(ClassModel $class)

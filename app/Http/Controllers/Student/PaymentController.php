@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\Academic\ClassBundlePayment;
 use App\Models\Academic\ClassEnrollment;
 use App\Models\Academic\ClassModel;
 use App\Models\Academic\Lesson;
@@ -10,6 +11,7 @@ use App\Models\Academic\LessonPayment;
 use App\Models\Academic\MaterialPayment;
 use App\Models\Academic\SubjectMaterial;
 use App\Models\PaymentTransaction;
+use App\Services\ClassBundleService;
 use App\Services\MarzPayService;
 use App\Support\ContentLanguage;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +21,7 @@ use Ramsey\Uuid\Uuid;
 
 class PaymentController extends Controller
 {
-    public function __construct(protected MarzPayService $marzPay)
+    public function __construct(protected MarzPayService $marzPay, protected ClassBundleService $bundles)
     {
     }
 
@@ -363,6 +365,128 @@ class PaymentController extends Controller
     }
 
     // ──────────────────────────────────────────────────────────────────────────
+    // INITIATE: Whole-class bundle (all lessons, optionally + study materials)
+    // ──────────────────────────────────────────────────────────────────────────
+    public function initiateBundlePayment(Request $request): JsonResponse
+    {
+        $request->validate([
+            'class_id'        => 'required|exists:classes,id',
+            'with_materials'  => 'required|boolean',
+            'payment_method'  => 'required|in:mtn,airtel,card',
+            'phone_number'    => 'required_unless:payment_method,card|nullable|string|max:20',
+        ]);
+
+        $studentId = session('LoggedStudent');
+
+        if (!$studentId) {
+            return response()->json(['success' => false, 'message' => 'Not authenticated.'], 401);
+        }
+
+        $enrollment = ClassEnrollment::where('class_id', $request->class_id)
+            ->where('student_id', $studentId)
+            ->where('status', 'active')
+            ->first();
+
+        if (!$enrollment) {
+            return response()->json(['success' => false, 'message' => 'You are not enrolled in this class.'], 404);
+        }
+
+        $class         = ClassModel::findOrFail($request->class_id);
+        $withMaterials = $request->boolean('with_materials');
+
+        // Each language is its own learning track, so the bundle is bought
+        // for the language the student currently has selected.
+        $language = ClassBundleService::bundleLanguage();
+
+        // ── Server-side price ────────────────────────────────────────────────
+        // The amount is worked out here from the real lesson / material prices
+        // (or the class's own override). Nothing the browser sends can change it.
+        $quote  = $this->bundles->quote($class, $language, (int) $studentId);
+        $amount = $this->bundles->priceFor($quote, $withMaterials);
+
+        if ($amount === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This option is not available for this class (you may already own it).',
+            ], 422);
+        }
+
+        $reference = (string) Uuid::uuid4();
+
+        $transaction = PaymentTransaction::create([
+            'reference'    => $reference,
+            'student_id'   => $studentId,
+            'payment_type' => 'bundle',
+            'payable_id'   => $class->id,
+            'amount'       => $amount,
+            'method'       => $request->payment_method,
+            'phone_number' => $request->phone_number ?? null,
+            'status'       => 'pending',
+            'meta'         => [
+                'language'       => $language,
+                'with_materials' => $withMaterials,
+            ],
+        ]);
+
+        $description = ($withMaterials ? 'Whole class + study materials: ' : 'Whole class (all lessons): ') . $class->name;
+        $callbackUrl = route('payment.webhook');
+
+        // ── Card ──────────────────────────────────────────────────────────────
+        if ($request->payment_method === 'card') {
+            $result = $this->marzPay->collectCard(
+                amount:      $amount,
+                description: $description,
+                callbackUrl: $callbackUrl,
+                reference:   $reference,
+            );
+
+            if (!$result['success']) {
+                $transaction->update(['status' => 'failed']);
+                return response()->json(['success' => false, 'message' => $result['message']]);
+            }
+
+            $transaction->update([
+                'marzpay_uuid' => $result['uuid'],
+                'status'       => 'processing',
+                'redirect_url' => $result['redirect_url'],
+            ]);
+
+            return response()->json([
+                'success'      => true,
+                'type'         => 'card_redirect',
+                'redirect_url' => $result['redirect_url'],
+                'message'      => 'Redirecting to card payment gateway…',
+            ]);
+        }
+
+        // ── Mobile Money ──────────────────────────────────────────────────────
+        $result = $this->marzPay->collectMobileMoney(
+            amount:      $amount,
+            phoneNumber: $request->phone_number,
+            description: $description,
+            callbackUrl: $callbackUrl,
+            reference:   $reference,
+        );
+
+        if (!$result['success']) {
+            $transaction->update(['status' => 'failed']);
+            return response()->json(['success' => false, 'message' => $result['message']]);
+        }
+
+        $transaction->update([
+            'marzpay_uuid' => $result['uuid'],
+            'status'       => 'processing',
+        ]);
+
+        return response()->json([
+            'success'   => true,
+            'type'      => 'mobile_money',
+            'reference' => $reference,
+            'message'   => 'Payment request sent! Please check your phone and approve the prompt.',
+        ]);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
     // WEBHOOK: MarzPay posts to this endpoint with final payment status
     // ──────────────────────────────────────────────────────────────────────────
     public function webhook(Request $request)
@@ -452,6 +576,19 @@ class PaymentController extends Controller
                     'amount_paid'            => $transaction->amount,
                     'paid_at'                => now(),
                 ]
+            );
+        } elseif ($transaction->payment_type === 'bundle') {
+            // Whole class paid in one go: one row unlocks every lesson in that
+            // class + language (and the study materials when they were included).
+            $meta = $transaction->meta ?? [];
+
+            ClassBundlePayment::record(
+                studentId:     (int) $transaction->student_id,
+                classId:       (int) $transaction->payable_id,
+                language:      $meta['language'] ?? null,
+                withMaterials: (bool) ($meta['with_materials'] ?? false),
+                amount:        (int) $transaction->amount,
+                transactionId: $transaction->id,
             );
         } elseif ($transaction->payment_type === 'material') {
             // Same per-student scoping as lesson payments — one row per

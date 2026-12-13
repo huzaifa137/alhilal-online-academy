@@ -140,6 +140,11 @@ protected $casts = [
             return false;
         }
 
+        // Paid once for the whole class (in this lesson's language)?
+        if (ClassBundlePayment::covers($studentId, $this->topic?->class_id, $this->language)) {
+            return true;
+        }
+
         // Use already-loaded relation when available to avoid N+1 queries.
         if ($this->relationLoaded('lessonPayments')) {
             return $this->lessonPayments->contains('student_id', $studentId);

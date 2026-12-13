@@ -1045,6 +1045,36 @@
             document.getElementById('itemModal').classList.add('active');
         }
 
+        // Suggested "whole class" prices = the sum of the class's priced lessons / PDFs, per teaching language
+        async function loadBundleHint(classId) {
+            const box = document.getElementById('bundle-hint');
+            if (!box) return;
+            if (!classId) {
+                box.textContent = 'Once this class has lessons with prices, the suggested total will show here when you edit the class.';
+                return;
+            }
+            try {
+                const rows = await fetch(`/teacher/settings/classes/${classId}/bundle-suggestion`, { headers: { 'Accept': 'application/json' } }).then(r => r.json());
+                if (!rows.length) {
+                    box.textContent = 'No priced lessons yet, so there is nothing to suggest. Add lessons with prices first.';
+                    return;
+                }
+                box.innerHTML = '<strong>Suggested from the current lessons:</strong>' + rows.map(r =>
+                    `<div style="margin-top:4px">${r.language_name}: lessons <strong>UGX ${r.lessons_total.toLocaleString()}</strong> (${r.lesson_count})` +
+                    (r.material_count ? `, with study materials <strong>UGX ${r.with_materials_total.toLocaleString()}</strong> (${r.material_count} PDF)` : '') +
+                    ` <a href="#" onclick="useBundleSuggestion(${r.lessons_total}, ${r.material_count ? r.with_materials_total : 'null'}); return false;">use these</a></div>`
+                ).join('');
+            } catch (e) {
+                box.textContent = '';
+            }
+        }
+
+        function useBundleSuggestion(lessonsTotal, withMaterialsTotal) {
+            const form = document.getElementById('itemForm');
+            form.querySelector('[name="bundle_price"]').value = lessonsTotal;
+            form.querySelector('[name="bundle_price_with_materials"]').value = withMaterialsTotal ?? '';
+        }
+
         async function loadFormFields(section, data) {
             const ff = document.getElementById('form-fields');
 
@@ -1100,7 +1130,17 @@
                     field('Room Number', 'room_number', 'text', data?.room_number) +
                     `</div>` +
                     field('Description', 'description', 'textarea', data?.description) +
-                    field('Status', 'status', 'select', data?.status ?? 'active', statusOpts);
+                    field('Status', 'status', 'select', data?.status ?? 'active', statusOpts) +
+                    `<div style="margin-top:6px;padding-top:12px;border-top:1px dashed #d9d4ea">` +
+                    `<div style="font-size:.8rem;font-weight:700;margin-bottom:4px">Pay-once price for the whole class (UGX)</div>` +
+                    `<div style="font-size:.72rem;color:#6B6584;margin-bottom:10px">Students can pay this once instead of paying lesson by lesson. Leave a box empty to charge the sum of the lesson prices (and PDF prices) automatically.</div>` +
+                    `<div class="fg-row">` +
+                    field('All lessons', 'bundle_price', 'number', data?.bundle_price, { placeholder: 'Empty = sum of lessons' }) +
+                    field('Lessons + study materials', 'bundle_price_with_materials', 'number', data?.bundle_price_with_materials, { placeholder: 'Empty = lessons + PDFs' }) +
+                    `</div>` +
+                    `<div id="bundle-hint" style="font-size:.74rem;color:#6B6584"></div>` +
+                    `</div>`;
+                loadBundleHint(data?.id);
 
             } else if (section === 'subjects') {
                 const sectionsRes = await fetch('/teacher/settings/sections');

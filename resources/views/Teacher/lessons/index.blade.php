@@ -1847,8 +1847,8 @@
         document.getElementById('edit_lesson_file').addEventListener('change', function () {
             if (this.files && this.files[0]) {
                 editSelectedFile = this.files[0];
-                if (editSelectedFile.size > 50 * 1024 * 1024) {
-                    Swal.fire('Error', 'File size exceeds 50MB limit', 'error');
+                if (editSelectedFile.size > {{ config('uploads.max_mb') }} * 1024 * 1024) {
+                    Swal.fire('Error', 'File size exceeds {{ config('uploads.max_mb') }}MB limit', 'error');
                     this.value = '';
                     editSelectedFile = null;
                     document.getElementById('editFileInfo').style.display = 'none';

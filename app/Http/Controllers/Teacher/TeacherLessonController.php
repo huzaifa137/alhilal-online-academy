@@ -90,7 +90,8 @@ class TeacherLessonController extends Controller
             'lesson_order' => 'nullable|integer',
             'status' => 'required|in:draft,published',
             'resources' => 'nullable|array',
-            'resources.*.file' => 'nullable|file|max:51200', // 50MB max
+            'resources.*.file' => 'nullable|file|max:' . config('uploads.max_kb'), // size from config/uploads.php
+            'lesson_file' => 'nullable|file|max:' . config('uploads.max_kb'),
             'resources.*.type' => 'required_with:resources.*.file|in:video,audio,pdf,document,image',
             'resources.*.title' => 'nullable|string|max:255',
         ]);
@@ -587,6 +588,7 @@ class TeacherLessonController extends Controller
             'lesson_order' => 'nullable|integer',
             'status' => 'required|in:draft,published,archived',
             'lesson_amount' => 'nullable|numeric|min:0',
+            'lesson_file' => 'nullable|file|max:' . config('uploads.max_kb'),
         ]);
 
         if ($validator->fails()) {

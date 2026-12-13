@@ -21,7 +21,9 @@ class ClassModel extends Model
         'capacity',
         'room_number',
         'description',
-        'status'
+        'status',
+        'bundle_price',
+        'bundle_price_with_materials',
     ];
 
     protected $casts = [
