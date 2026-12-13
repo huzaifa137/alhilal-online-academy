@@ -267,23 +267,7 @@
         .sl-class-content {
             display: none;
             background: var(--c-surface2);
-            padding: 8px 0 16px;
-            max-height: 70vh;
-            overflow-y: auto
-        }
-
-        .sl-class-content::-webkit-scrollbar {
-            width: 5px
-        }
-
-        .sl-class-content::-webkit-scrollbar-track {
-            background: var(--c-border);
-            border-radius: 10px
-        }
-
-        .sl-class-content::-webkit-scrollbar-thumb {
-            background: var(--c-accent);
-            border-radius: 10px
+            padding: 8px 0 16px
         }
 
         /* Class payment gate */
@@ -1748,12 +1732,12 @@
                                             @endif
                                             <span class="sl-subjects-badge"><i class="fas fa-book"></i> {{ count($classData['subjects']) }}
                                                 Subjects</span>
-                                            <i class="fas fa-chevron-down sl-chevron" style="transform:rotate(0deg)"></i>
+                                            <i class="fas fa-chevron-down sl-chevron"></i>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="sl-class-content" style="display:block">
+                                <div class="sl-class-content">
                                     {{-- Class Payment Gate --}}
                                     @if(!$classPaid)
                                         <div class="sl-class-gate" style="background:#f0fdf4; border-color:#16a34a;">
@@ -2012,7 +1996,6 @@
                                             </div>
                                         </div>
                                     @endforeach
-                                </div>
 
                                 {{-- ── Study Materials (PDFs) for this class, across all subjects ───────────────── --}}
                                 @php
@@ -2095,6 +2078,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                </div>{{-- /.sl-class-content --}}
 
                             </div>
                     @endforeach
@@ -2424,8 +2408,14 @@
         }
 
         // ── Search ────────────────────────────────────────
-        document.getElementById('searchInput').addEventListener('keyup', function () {
+        let wasSearching = false;
+        document.getElementById('searchInput').addEventListener('input', function () {
             const term = this.value.toLowerCase();
+            if (wasSearching && !term) {
+                document.querySelectorAll('.sl-class-content, .sl-subject-content').forEach(c => c.style.display = 'none');
+                document.querySelectorAll('.sl-chevron').forEach(i => i.style.transform = 'rotate(-90deg)');
+            }
+            wasSearching = !!term;
             document.querySelectorAll('.sl-class-card').forEach(card => {
                 const name = card.getAttribute('data-classname') || '';
                 const lessons = card.querySelectorAll('.sl-lesson-item');
