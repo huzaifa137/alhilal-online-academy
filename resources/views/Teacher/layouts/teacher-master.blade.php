@@ -1936,6 +1936,53 @@
         .logout-cancel-btn:hover {
             opacity: 0.9;
         }
+
+        /* ── TOP BAR ON PHONES: buttons on the first row, page title on its own row ── */
+        @media (max-width: 600px) {
+            :root { --topbar-h: 100px; }
+
+            /* stop wide page content from stretching the bar off screen */
+            .main-content { min-width: 0; }
+
+            .topbar {
+                flex-wrap: wrap;
+                align-content: center;
+                gap: 6px 10px;
+                padding: 0 14px;
+            }
+
+            .topbar-left { display: contents; }
+
+            .topbar-right {
+                order: 2;
+                margin-inline-start: auto;
+                gap: 8px;
+            }
+
+            .topbar-left > div {
+                order: 3;
+                flex: 0 0 100%;
+                min-width: 0;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: baseline;
+                column-gap: 10px;
+            }
+
+            .notif-dropdown,
+            .profile-dropdown {
+                right: 12px;
+                max-width: calc(100vw - 24px);
+            }
+        }
+
+        /* Narrowest phones: keep all the buttons on one row */
+        @media (max-width: 380px) {
+            .topbar { padding: 0 10px; }
+            .topbar-right { gap: 4px; }
+            .topbar-right .lsw-btn { padding: 0 7px; gap: 4px; }
+            .topbar-right .aha-app--compact .aha-app__btn { padding: 7px 9px; }
+        }
     </style>
 </head>
 

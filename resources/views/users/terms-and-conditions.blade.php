@@ -424,6 +424,22 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', serif; line-height: 1.2; }
         justify-content: center;
     }
 }
+
+/* ── Top bar on phones: one tidy row ── */
+@media (max-width: 600px) {
+    .header-inner { padding: 0 12px; gap: 8px; }
+    .header-logo { flex: 1; min-width: 0; gap: 8px; }
+    .header-logo img { width: 36px; height: 36px; flex-shrink: 0; }
+    .header-logo > div { min-width: 0; }
+    .header-logo-text { font-size: clamp(0.8rem, 3.8vw, 0.98rem); line-height: 1.2; }
+    .header-logo-sub { font-size: 0.6rem; line-height: 1.3; }
+    .header-actions { flex-shrink: 0; gap: 6px; }
+    .header-actions .btn { padding: 9px 12px; font-size: 0.78rem; white-space: nowrap; }
+    .header-actions .lsw-btn { padding: 0 8px; gap: 5px; }
+}
+@media (max-width: 360px) {
+    .header-actions .btn i { display: none !important; }
+}
 </style>
 
 <style>
@@ -487,6 +503,7 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', serif; line-height: 1.2; }
             </div>
         </a>
         <div class="header-actions">
+            @include('partials.language-switcher')
             <a href="{{ url('/users/register') }}" class="btn btn-outline btn-sm">Register</a>
             <a href="{{ url('/users/login') }}" class="btn btn-primary btn-sm">
                 <i class="fas fa-arrow-right-to-bracket"></i> Sign In

@@ -2762,6 +2762,46 @@
         .logout-cancel-btn:hover {
             opacity: 0.9;
         }
+
+        /* ── TOP BAR ON PHONES: buttons on the first row, page title on its own row ── */
+        @media (max-width: 600px) {
+            :root { --topbar-h: 100px; }
+
+            /* stop wide page content from stretching the bar off screen */
+            .main-wrap { min-width: 0; }
+
+            .topbar {
+                flex-wrap: wrap;
+                align-content: center;
+                gap: 6px 10px;
+                padding: 0 14px;
+            }
+
+            .topbar-left { display: contents; }
+
+            .topbar-right {
+                order: 2;
+                margin-inline-start: auto;
+                gap: 8px;
+            }
+
+            .topbar-page {
+                order: 3;
+                flex: 0 0 100%;
+                min-width: 0;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: baseline;
+                column-gap: 10px;
+            }
+
+            /* these carry inline width/position, hence !important */
+            .floating-drop {
+                top: calc(var(--topbar-h) + 6px) !important;
+                right: 12px !important;
+                max-width: calc(100vw - 24px);
+            }
+        }
     </style>
 </head>
 

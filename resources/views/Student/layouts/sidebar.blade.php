@@ -1916,6 +1916,29 @@
                         }
                     }
 
+
+                    /* ── TOP BAR ON PHONES: buttons on the first row, greeting on its own row ── */
+                    .sd-main { min-width: 0; }
+                    .sd-header { flex-shrink: 0; }
+                    .sd-header-greeting { min-width: 0; }
+                    .sd-header-greeting h2 { margin-top: 0; }
+
+                    @media(max-width:600px) {
+                        .sd-header {
+                            flex-wrap: wrap;
+                            gap: 8px 10px;
+                            padding: 10px 14px;
+                        }
+
+                        .sd-header-actions {
+                            margin-inline-start: auto;
+                        }
+
+                        .sd-header-greeting {
+                            order: 3;
+                            flex: 0 0 100%;
+                        }
+                    }
                     /* ── MOBILE BOTTOM SPACING ── */
                     @media(max-width:768px) {
                         .sd-content {
