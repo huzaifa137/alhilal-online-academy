@@ -6,26 +6,42 @@
     <i class="fe fe-check"></i> Send
 </button>
 
+php artisan db:seed --class=PrimaryBundleDemoSeeder
+
+# 1. Preview: lists what would happen, changes nothing
+php artisan demo:remove-primary-bundle
+
+# 2. Back up the database, then apply
+php artisan demo:remove-primary-bundle --force
+
+
+One-command deploy. Paste this once on the server:
+
+<!-- cat > ~/deploy.sh <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
 cd ~/domains/sozofurniture.com/public_html/alhilalonlineacademy
 
-cp .env ~/alhilal.env.live
-
-OLD=$(git rev-parse HEAD)          # remember where the server was
-
 git fetch origin
+echo "── Files that will change ──"
+git -c color.ui=always diff --stat HEAD origin/main
+echo "── Files edited on this server (these edits will be lost) ──"
+git status --short --untracked-files=no
+
+read -rp "Deploy? [y/N] " ok
+[[ $ok == [yY] ]] || exit 0
+
+cp .env ~/alhilal.env.live && chmod 600 ~/alhilal.env.live
 git reset --hard origin/main
-
-cp ~/alhilal.env.live .env
-
-# show what changed (add -c color.ui=always if your terminal shows no colours)
-git -c color.ui=always diff --stat "$OLD" HEAD
-
-git status
-
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan optimize:clear
+echo "Deployed."
+EOF -->
 
+From then on, you only run:
+
+bash ~/deploy.sh
 
 <script type="text/javascript"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
