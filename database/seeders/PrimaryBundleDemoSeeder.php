@@ -36,12 +36,15 @@ use Illuminate\Support\Facades\Storage;
  *
  * Safe to run again: classes, lessons and PDFs are never duplicated.
  * Prices are in UGX; change them in CLASSES below.
+ *
+ * These lessons are FAKE and priced: never leave them where real students can
+ * pay. Remove them with:  php artisan demo:remove-primary-bundle
  */
 class PrimaryBundleDemoSeeder extends Seeder
 {
-    private const STUDENT_EMAIL = 'student@mailinator.com';
+    public const STUDENT_EMAIL = 'student@mailinator.com';
 
-    private const CLASSES = [
+    public const CLASSES = [
         [
             'code' => 'P003',
             'name' => 'P3 - Primary Three',
@@ -74,6 +77,12 @@ class PrimaryBundleDemoSeeder extends Seeder
 
     public function run(): void
     {
+        // Defaults to "no", so a stray or scripted run cannot put fake paid lessons on the site.
+        if (!$this->command->confirm('This adds FAKE lessons with real prices to P3 and P4. Students could pay for them. Continue?', false)) {
+            $this->command->warn('Nothing was seeded.');
+            return;
+        }
+
         $teacher = User::where('user_role', 2)->orderBy('id')->first();
 
         if (!$teacher) {
